@@ -27,7 +27,7 @@ EVM based chains (Ethereum, Flare, Songbird) use a verifier api server that dire
 
 - FDC2 verifier - [flare-foundation/go-verifier-api](https://github.com/flare-foundation/go-verifier-api)
 
-EVM verifier also requires FLR and SGB nodes, which are not part of this repository.
+EVM verifier and FDC2 verifiers also requires FLR and SGB nodes, which are not part of this repository.
 
 The components listed here are all required to run a full FDC suite, but they are not required to be deployed from this repository. For example, if you already have a compatible Bitcoin rpc node, you can configure this repo to run everything else except for BTC node.
 
@@ -151,17 +151,30 @@ Set `VERIFIER_API_KEYS` to api keys that will have access to verifier api server
 
 EVM verifiers run one verifier API instance per EVM chain. `ETH_NODE_URL`, `FLR_NODE_URL`, and `SGB_NODE_URL` configure the RPC endpoints.
 
-FDC2 verifiers are deployed separately for each Flare chain. The current deployment in `fdc2-verifiers/sgb/` serves SGB with one API instance per source. The TEE instance serves `TeeAvailabilityCheck` through the SGB RPC configured by `SGB_NODE_URL`. The XRP instance serves `PMWMultisigAccountConfigured`, `PMWPaymentStatus`, and `PMWFeeProof`; it uses both `XRP_NODE_URL` and `SGB_NODE_URL`. The payment-status and fee-proof services additionally require PostgreSQL and MySQL databases populated by [verifier-xrp-indexer](https://github.com/flare-foundation/verifier-xrp-indexer) and [flare-system-c-chain-indexer](https://github.com/flare-foundation/flare-system-c-chain-indexer). Verifier URLs for this deployment are namespaced with the destination chain slug `sgb`.
+#### FDC2 verifiers
 
-The SGB deployment enables its dedicated MySQL database and C-chain indexer by default through `FDC2_SGB_COMPOSE_PROFILES=c-chain-indexer`. The indexer retains 15 days of history and collects only `TeeInstructionsSent` logs from the FlareTeeManager contract. MySQL is available only inside the Compose network and does not publish a host port.
+FDC2 verifiers are deployed separately for Songbird and Flare, with one API instance per source:
 
-To use an external C-chain indexer database, set `FDC2_SGB_COMPOSE_PROFILES` to an empty value and replace `FDC2_SGB_CCHAIN_DATABASE_URL` with the external MySQL DSN. Run `./generate-config.sh` again after changing either value. Both verifier services remain enabled when the embedded indexer profile is disabled.
+| Destination | Directory | RPC variable | Configuration prefix |
+| --- | --- | --- | --- |
+| Songbird | `fdc2-verifiers/sgb/` | `SGB_NODE_URL` | `FDC2_SGB_` |
+| Flare | `fdc2-verifiers/flr/` | `FLR_NODE_URL` | `FDC2_FLR_` |
 
-By default, `FDC2_SGB_XRP_DATABASE_MODE=local` attaches the XRP verifier service to the existing `verifier-xrp_default` Docker network and connects to its `database` service directly using `XRP_DB_PASSWORD`. Start `verifiers/xrp/` before the SGB FDC2 project. To use a remote XRP indexer database instead, set the mode to `external` and set `FDC2_SGB_XRP_EXTERNAL_DATABASE_URL` to its PostgreSQL DSN. Regenerating the configuration selects the appropriate Compose file and database URL automatically.
+The TEE instance serves `TeeAvailabilityCheck` through the destination's RPC. The XRP instance serves `PMWMultisigAccountConfigured`, `PMWPaymentStatus`, and `PMWFeeProof`; it uses both `XRP_NODE_URL` and the destination's RPC. The payment-status and fee-proof services additionally require PostgreSQL and MySQL databases populated by [verifier-xrp-indexer](https://github.com/flare-foundation/verifier-xrp-indexer) and [flare-system-c-chain-indexer](https://github.com/flare-foundation/flare-system-c-chain-indexer).
 
-The source ID, chain ID, and contract addresses are fixed in the `fdc2-verifiers/sgb/` example files, so `SGB_NODE_URL` must point at an SGB mainnet node. The FDC2 verifier API requires every `VERIFIER_API_KEYS` entry to contain at least 16 characters.
+Flare FDC2 verifiers currently serve only `TeeAvailabilityCheck`.
 
-The example configuration includes the current SGB chain ID, Relay, FlareTeeManager, and TeePayments addresses, and `tee.env.example` also carries the announced Relay-cutover address and starting reward epoch. That epoch must match tee-relay-client, FDC, and FSP configuration. The previous Relay address stays configured through the cutover so historical signing-policy lookups remain available.
+Each deployment enables its dedicated MySQL database and C-chain indexer by default through `FDC2_SGB_COMPOSE_PROFILES=c-chain-indexer` or `FDC2_FLR_COMPOSE_PROFILES=c-chain-indexer`. The indexers retain 15 days of history and collect only `TeeInstructionsSent` logs from their destination's FlareTeeManager contract. The database names are `fdc2_sgb_cchain` and `fdc2_flr_cchain`, with separate persistent volumes. MySQL is available only inside each Compose network and does not publish a host port. Set each deployment's `CCHAIN_DB_ROOT_PASSWORD` using its configuration prefix.
+
+To use an external C-chain indexer database, set the corresponding `FDC2_SGB_COMPOSE_PROFILES` or `FDC2_FLR_COMPOSE_PROFILES` to an empty value and replace its `CCHAIN_DATABASE_URL` with the external MySQL DSN, including `parseTime=true`. The external database must contain that destination's blocks and FlareTeeManager logs for the required history window; the default FSP-mode indexer does not provide equivalent coverage. Run `./generate-config.sh` again after changing these values. Both verifier services remain enabled when the embedded indexer profile is disabled.
+
+By default, `FDC2_SGB_XRP_DATABASE_MODE=local` and `FDC2_FLR_XRP_DATABASE_MODE=local` attach each XRP verifier to the existing `verifier-xrp_default` Docker network and connect to its `database` service directly using `XRP_DB_PASSWORD`. Both deployments can share this XRP database. Start `verifiers/xrp/` before starting an FDC2 XRP verifier in local mode. To use a remote XRP indexer database instead, set that destination's mode to `external` and set its `XRP_EXTERNAL_DATABASE_URL` to the PostgreSQL DSN. Regenerating the configuration selects the appropriate Compose file and database URL independently for each destination.
+
+The source IDs, chain IDs, and contract addresses are fixed in the per-network example files. `SGB_NODE_URL` and `FLR_NODE_URL` must point at their respective mainnet nodes, and `XRP_NODE_URL` and its indexer database must serve XRP mainnet. `TESTNET` does not change FDC2 configuration. The FDC2 verifier API requires every `VERIFIER_API_KEYS` entry to contain at least 16 characters.
+
+Each `tee.env.example` includes the historical Relay address, its cutover address, and the starting reward epoch (`437` for Songbird, `441` for Flare). These boundaries match the chain's Relay cutovers and the other clients' historical configuration. Keep the historical Relay configured while valid TEEs may reference signing policies stored only there, even after other clients have removed their cutover settings.
+
+On mainnet, `ALLOW_TEE_DEBUG`, `DISABLE_ATTESTATION_CHECK_E2E`, and `ALLOW_PRIVATE_NETWORKS` must be unset in the verifier environment. Since `go-verifier-api:v0.2.4`, any assignment, including `false` or an empty value, causes the TEE verifier to reject its configuration.
 
 ### 2.3 Generating configs for indexers and verifiers
 
@@ -174,6 +187,7 @@ This script uses the values from `.env` and generates config files from `*.examp
 - verifiers/xrp/
 - evm-verifier/
 - fdc2-verifiers/sgb/
+- fdc2-verifiers/flr/
 
 ## Step 3: Running
 
@@ -189,20 +203,35 @@ cd into correct directory (example `verifiers/btc`) and run `docker compose up -
 
 Do this for all verifiers you plan to run on the current server.
 
-The SGB FDC2 Compose project starts TEE and XRP verifier services. By default, it also starts the profiled C-chain indexer and its MySQL database:
+Each FDC2 Compose project defines TEE and XRP verifier services and, by default, a profiled C-chain indexer and its MySQL database. Flare currently only enables TEE verifier, XRP is currently disabled.
 
-After generating the configuration, start them with `cd fdc2-verifiers/sgb && docker compose up -d`. In local XRP database mode, first start `verifiers/xrp/` so the `verifier-xrp_default` network exists. Stop the SGB FDC2 project before stopping XRP so Docker can remove the XRP network cleanly.
+After generating the configuration, start them with `cd fdc2-verifiers/<destination chain> && docker compose up -d`. In local XRP database mode, first start `verifiers/xrp/` so the `verifier-xrp_default` network exists. Stop both FDC2 projects before stopping XRP so Docker can remove the shared XRP network cleanly.
 
-| Port | Attestation type | Source |
-| --- | --- | --- |
-| `9901` | `TeeAvailabilityCheck` | `TEE` |
-| `9902` | `PMWMultisigAccountConfigured` | `XRP` or `testXRP` |
-| `9902` | `PMWPaymentStatus` | `XRP` or `testXRP` |
-| `9902` | `PMWFeeProof` | `XRP` or `testXRP` |
+| Songbird port | Flare port | Attestation type | Source |
+| --- | --- | --- | --- |
+| `9901` | `9911` | `TeeAvailabilityCheck` | `TEE` |
+| `9902` | `9912` | `PMWMultisigAccountConfigured` | `XRP` |
+| `9902` | `9912` | `PMWPaymentStatus` | `XRP` |
+| `9902` | `9912` | `PMWFeeProof` | `XRP` |
 
-The liveness endpoint for each verifier service sits under its deployment prefix: `/verifier/tee/sgb/api/health` and `/verifier/xrp/sgb/api/health`. It does not check RPC or database availability. The verifier endpoints use `/verifier/<lowercase-source>/<destination-slug>/<attestation-type>/verify` and require the `X-API-KEY` header. The SGB destination slug is `sgb`.
+The liveness endpoint for each verifier service sits under its deployment prefix: `/verifier/tee/<destination-slug>/api/health` and `/verifier/xrp/<destination-slug>/api/health`. It does not check RPC or database availability. The verifier endpoints use `/verifier/<lowercase-source>/<destination-slug>/<attestation-type>/verify` and require the `X-API-KEY` header. Destination slugs are `sgb` for Songbird and `flr` for Flare.
 
-On the first start, wait for the C-chain indexer to catch up before routing payment-status or fee-proof requests. Its `/health` endpoint returns `503` during catchup and `200` once continuous indexing begins; `docker compose ps` reports this as the service health. The indexed data persists in the `c-chain-indexer-database` volume. Removing that volume starts a complete 15-day resync.
+Example Flare client configuration (PMW types are not yet enabled on flare):
+
+```dotenv
+TEE_TEEAVAILABILITYCHECK_URL=http://<fdc2-verifier-host>:9911/verifier/tee/flr/TeeAvailabilityCheck/verify
+TEE_TEEAVAILABILITYCHECK_API_KEY=<one-of-VERIFIER_API_KEYS>
+XRP_PMWMULTISIGACCOUNTCONFIGURED_URL=http://<fdc2-verifier-host>:9912/verifier/xrp/flr/PMWMultisigAccountConfigured/verify
+XRP_PMWMULTISIGACCOUNTCONFIGURED_API_KEY=<one-of-VERIFIER_API_KEYS>
+XRP_PMWPAYMENTSTATUS_URL=http://<fdc2-verifier-host>:9912/verifier/xrp/flr/PMWPaymentStatus/verify
+XRP_PMWPAYMENTSTATUS_API_KEY=<one-of-VERIFIER_API_KEYS>
+XRP_PMWFEEPROOF_URL=http://<fdc2-verifier-host>:9912/verifier/xrp/flr/PMWFeeProof/verify
+XRP_PMWFEEPROOF_API_KEY=<one-of-VERIFIER_API_KEYS>
+```
+
+For Songbird clients, use ports `9901`/`9902` and destination slug `sgb` in the same URLs.
+
+On the first start, wait for each C-chain indexer to catch up before routing payment-status or fee-proof requests. Its `/health` endpoint returns `503` during catchup and `200` once continuous indexing begins; `docker compose ps` reports this as the service health. Each project's indexed data persists in its own `c-chain-indexer-database` volume. Removing that volume starts a complete 15-day resync.
 
 ## Step 4: Updates
 

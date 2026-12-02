@@ -1,0 +1,11 @@
+services:
+  verifier_xrp:
+    networks:
+      - default
+      - xrp-indexer
+
+networks:
+  default: {}
+  xrp-indexer:
+    external: true
+    name: verifier-xrp_default

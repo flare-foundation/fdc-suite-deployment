@@ -7,24 +7,30 @@ source <(
     sed -E 's|^([^=]+)=(.*)$|export \1="\2"|g'
 )
 
-case "${FDC2_SGB_XRP_DATABASE_MODE:-}" in
-    local)
-        export FDC2_SGB_COMPOSE_FILE="docker-compose.yaml:docker-compose.xrp-local.yaml"
-        export FDC2_SGB_SOURCE_DATABASE_URL="postgres://db:${XRP_DB_PASSWORD}@database:5432/db?sslmode=disable"
-        ;;
-    external)
-        export FDC2_SGB_COMPOSE_FILE="docker-compose.yaml"
-        if [[ -z "${FDC2_SGB_XRP_EXTERNAL_DATABASE_URL:-}" ]]; then
-            echo "FDC2_SGB_XRP_EXTERNAL_DATABASE_URL must be set in external mode" >&2
+for network in SGB FLR; do
+    prefix="FDC2_${network}"
+    mode_var="${prefix}_XRP_DATABASE_MODE"
+    external_url_var="${prefix}_XRP_EXTERNAL_DATABASE_URL"
+
+    case "${!mode_var:-}" in
+        local)
+            export "${prefix}_COMPOSE_FILE=docker-compose.yaml:docker-compose.xrp-local.yaml"
+            export "${prefix}_SOURCE_DATABASE_URL=postgres://db:${XRP_DB_PASSWORD}@database:5432/db?sslmode=disable"
+            ;;
+        external)
+            export "${prefix}_COMPOSE_FILE=docker-compose.yaml"
+            if [[ -z "${!external_url_var:-}" ]]; then
+                echo "${external_url_var} must be set in external mode" >&2
+                exit 1
+            fi
+            export "${prefix}_SOURCE_DATABASE_URL=${!external_url_var}"
+            ;;
+        *)
+            echo "${mode_var} must be local or external" >&2
             exit 1
-        fi
-        export FDC2_SGB_SOURCE_DATABASE_URL="${FDC2_SGB_XRP_EXTERNAL_DATABASE_URL}"
-        ;;
-    *)
-        echo "FDC2_SGB_XRP_DATABASE_MODE must be local or external" >&2
-        exit 1
-        ;;
-esac
+            ;;
+    esac
+done
 
 config_files=(
     "verifiers/btc/database.env"
@@ -47,6 +53,13 @@ config_files=(
     "fdc2-verifiers/sgb/verifier.env"
     "fdc2-verifiers/sgb/tee.env"
     "fdc2-verifiers/sgb/xrp.env"
+    "fdc2-verifiers/flr/.env"
+    "fdc2-verifiers/flr/c-chain-indexer/database.env"
+    "fdc2-verifiers/flr/c-chain-indexer/indexer.env"
+    "fdc2-verifiers/flr/c-chain-indexer/config.toml"
+    "fdc2-verifiers/flr/verifier.env"
+    "fdc2-verifiers/flr/tee.env"
+    "fdc2-verifiers/flr/xrp.env"
 )
 
 for config_file in "${config_files[@]}"; do

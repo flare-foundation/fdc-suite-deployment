@@ -7,7 +7,7 @@ x-verifier-healthcheck: &verifier-healthcheck
   start_period: 10s
 
 x-verifier: &verifier
-  image: ghcr.io/flare-foundation/go-verifier-api:v0.2.3@sha256:5edbcfb463610116fcbeb0428cc3289949c4c45dc3dc237ee1b295488edc49e6
+  image: ghcr.io/flare-foundation/go-verifier-api:v0.2.6@sha256:f338d8fe608cd0e70d27ab951d7af74ab2c1b76c2d67da1f105a6e93df64f5c0
   restart: unless-stopped
 
 volumes:

@@ -2,6 +2,30 @@
 
 Important changes and upgrade notes will be listed in this file. Always read this file before updating to a new version of this deployment repo.
 
+## Unreleased
+
+### Added
+
+- added Flare FDC2 deployment templates in `fdc2-verifiers/flr/`, with a TEE verifier on port `9911`, an XRP verifier (disabled for now) on port `9912`, and a dedicated C-chain indexer and MySQL database
+- added `FDC2_FLR_*` configuration for embedded or external C-chain databases and local or external XRP databases
+
+### Changed
+
+- updated FDC2 verifiers to `go-verifier-api:v0.2.6`
+
+### Update notes
+
+Add all five `FDC2_FLR_*` variables from `.env.example` to your root `.env` and run `./generate-config.sh`.
+
+Recommended upgrade procedure:
+
+1. Update this repository, add the new root `.env` variables, and run `./generate-config.sh`.
+2. Update Songbird FDC2 verifiers: in `fdc2-verifiers/sgb/`, run `docker compose pull` and `docker compose up -d`.
+3. Start Flare FDC2 verifiers: in `fdc2-verifiers/flr/`, run `docker compose up -d`.
+4. Add new Flare FDC2 verifier urls to FDC client config.
+
+Both destinations can share the XRP indexer database, but each requires its own C-chain database. When stopping, stop both FDC2 projects before stopping the shared XRP project.
+
 ## \[[v1.4.5](https://github.com/flare-foundation/fdc-suite-deployment/tree/v1.4.5)\] - 2026-10-27
 
 ### Changed
