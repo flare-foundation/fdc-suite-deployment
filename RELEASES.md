@@ -2,6 +2,12 @@
 
 Important changes and upgrade notes will be listed in this file. Always read this file before updating to a new version of this deployment repo.
 
+## Unreleased
+
+### Changed
+
+- updated xrpl node to `3.5.0`
+
 ## \[[v1.4.6](https://github.com/flare-foundation/fdc-suite-deployment/tree/v1.4.6)\] - 2026-12-02
 
 ### Added
