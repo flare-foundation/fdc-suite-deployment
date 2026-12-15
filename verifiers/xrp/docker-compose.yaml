@@ -27,7 +27,7 @@ services:
       - ./config.toml:/app/config.toml
 
   verifier:
-    image: ghcr.io/flare-foundation/verifier-indexer-api:v1.7.0@sha256:8b52123fc0e6232ecfbc51ab6011af7edb612fc843024264fc6d898ebd75a4cb
+    image: ghcr.io/flare-foundation/verifier-indexer-api:v1.7.1@sha256:0fcddfc0ca34a9e3a4e5511160456c8c64d245c619eb2bc18a03eb0c9b43f0c0
     container_name: verifier-xrp-verifier
     env_file:
       - verifier.env

@@ -2,6 +2,23 @@
 
 Important changes and upgrade notes will be listed in this file. Always read this file before updating to a new version of this deployment repo.
 
+## Unreleased
+
+### Changed
+
+- updated XRP verifier to `verifier-indexer-api:v1.7.1`
+
+### Update notes
+
+The XRP verifier applies updated parsing for recent XRPL amendments to XRP transactions from 2026-12-22 12:00 UTC. Older versions will return different responses for affected transactions, so all Flare and Songbird XRP verifiers must run this version before then. Please update as soon as possible.
+
+No `.env` changes are needed. Update this repository, then restart only the XRP verifier in `verifiers/xrp/`:
+
+```bash
+docker compose pull verifier
+docker compose up -d --no-deps verifier
+```
+
 ## \[[v1.4.7](https://github.com/flare-foundation/fdc-suite-deployment/tree/v1.4.7)\] - 2026-12-08
 
 ### Changed
