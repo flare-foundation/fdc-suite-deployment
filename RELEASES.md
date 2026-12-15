@@ -2,7 +2,7 @@
 
 Important changes and upgrade notes will be listed in this file. Always read this file before updating to a new version of this deployment repo.
 
-## Unreleased
+## \[[v1.4.8](https://github.com/flare-foundation/fdc-suite-deployment/tree/v1.4.8)\] - 2026-12-15
 
 ### Changed
 
