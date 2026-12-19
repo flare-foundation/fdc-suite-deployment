@@ -108,6 +108,8 @@ or configure the username and password manually:
 ./rpcauth.py <USERNAME> <PASSWORD>
 ```
 
+The node is pruned: it keeps about the last 10 GB of blocks, more than a month, and has no transaction index. The BTC indexer doesn't need either. To keep the whole chain, remove the `command` line from `nodes-mainnet/btc/docker-compose.yaml` before starting the node.
+
 #### DOGE
 
 Configuration works like BTC.
